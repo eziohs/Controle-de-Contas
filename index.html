@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Contas</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0077cc">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: #f4f4f9;
+    }
+    header {
+      text-align: center;
+      padding: 20px;
+      font-size: 22px;
+      font-weight: bold;
+      background: #0077cc;
+      color: white;
+    }
+    .tela {
+      display: none;
+      padding: 20px;
+    }
+    .ativa {
+      display: block;
+    }
+    button {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #0077cc;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #005fa3;
+    }
+    .danger {
+      background: #cc0000;
+    }
+    .danger:hover {
+      background: #990000;
+    }
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .lista-contas {
+      margin-top: 15px;
+    }
+    .item-conta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
+      margin: 5px 0;
+      background: #fff;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .botoes-secundarios {
+      margin-top: 20px;
+    }
+    .excluir {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: auto;
+      padding: 12px 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>Controle de Contas</header>
+
+  <!-- Tela Principal -->
+  <div id="telaPrincipal" class="tela ativa">
+    <button onclick="abrirTela('telaContas')">Contas</button>
+    <button onclick="abrirTela('telaInserir')">Inserir</button>
+  </div>
+
+  <!-- Tela Inserir -->
+  <div id="telaInserir" class="tela">
+    <h2>Inserir Conta</h2>
+    <label>Dias (1 a 31):</label>
+    <input type="number" id="inputDia" min="1" max="31" required>
+    <label>Item:</label>
+    <input type="text" id="inputItem" placeholder="Descrição da conta">
+    
+    <button onclick="salvarInserir()">Salvar</button>
+    <button onclick="abrirTela('telaPrincipal')">Voltar</button>
+  </div>
+
+  <!-- Tela Contas -->
+  <div id="telaContas" class="tela">
+    <h2>Lista de Contas</h2>
+    <div id="listaContas" class="lista-contas"></div>
+
+    <div class="botoes-secundarios">
+      <button onclick="salvarContas()">Salvar</button>
+      <button onclick="resetCheckboxes()">Reset</button>
+      <button onclick="abrirTela('telaPrincipal')">Voltar</button>
+    </div>
+    <button class="danger excluir" onclick="excluirSelecionados()">Excluir Conta</button>
+  </div>
+
+  <script>
+    let contas = JSON.parse(localStorage.getItem("contas")) || [];
+
+    function abrirTela(id) {
+      document.querySelectorAll(".tela").forEach(t => t.classList.remove("ativa"));
+      document.getElementById(id).classList.add("ativa");
+      if (id === "telaContas") {
+        renderizarContas();
+      }
+    }
+
+    function salvarInserir() {
+      const dia = document.getElementById("inputDia").value;
+      const item = document.getElementById("inputItem").value.trim();
+
+      if (!dia || dia < 1 || dia > 31) {
+        alert("Digite um dia válido entre 1 e 31.");
+        return;
+      }
+      if (!item) {
+        alert("Digite um item válido.");
+        return;
+      }
+
+      contas.push({ dia: parseInt(dia), item: item, checked: false });
+      salvarLocal();
+      document.getElementById("inputDia").value = "";
+      document.getElementById("inputItem").value = "";
+      alert("Conta inserida com sucesso!");
+    }
+
+    function renderizarContas() {
+      contas.sort((a, b) => a.dia - b.dia);
+      const lista = document.getElementById("listaContas");
+      lista.innerHTML = "";
+      contas.forEach((conta, index) => {
+        const div = document.createElement("div");
+        div.className = "item-conta";
+        div.innerHTML = `
+          <span><b>${conta.dia}</b> - ${conta.item}</span>
+          <input type="checkbox" ${conta.checked ? "checked" : ""} onchange="toggleCheck(${index}, this)">
+        `;
+        lista.appendChild(div);
+      });
+    }
+
+    function toggleCheck(index, checkbox) {
+      contas[index].checked = checkbox.checked;
+    }
+
+    function salvarContas() {
+      salvarLocal();
+      alert("Contas salvas com sucesso!");
+    }
+
+    function resetCheckboxes() {
+      contas.forEach(c => c.checked = false);
+      renderizarContas();
+      salvarLocal();
+    }
+
+    function excluirSelecionados() {
+      contas = contas.filter(c => !c.checked);
+      renderizarContas();
+      salvarLocal();
+      alert("Contas selecionadas foram excluídas.");
+    }
+
+    function salvarLocal() {
+      localStorage.setItem("contas", JSON.stringify(contas));
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js")
+        .then(() => console.log("Service Worker registrado com sucesso."))
+        .catch(err => console.error("Erro ao registrar Service Worker:", err));
+    }
+  </script>
+
+</body>
+</html>
